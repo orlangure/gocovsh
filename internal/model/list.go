@@ -28,7 +28,9 @@ type coverProfile struct {
 
 func (f *coverProfile) FilterValue() string { return f.profile.FileName }
 
-type coverProfileDelegate struct{}
+type coverProfileDelegate struct {
+	theme styles.Theme
+}
 
 func (d coverProfileDelegate) Height() int                             { return 1 }
 func (d coverProfileDelegate) Spacing() int                            { return 0 }
@@ -42,7 +44,7 @@ func (d coverProfileDelegate) Render(w io.Writer, m list.Model, index int, listI
 	line := d.renderBaseLine(profile)
 
 	if index == m.Index() {
-		line = selectedItemStyle.Foreground(lipgloss.Color(styles.CurrentTheme.PrimaryColor)).Render("> " + line)
+		line = selectedItemStyle.Foreground(lipgloss.Color(d.theme.PrimaryColor)).Render("> " + line)
 	} else {
 		line = itemStyle.Render(line)
 	}
@@ -51,7 +53,7 @@ func (d coverProfileDelegate) Render(w io.Writer, m list.Model, index int, listI
 }
 
 func (d coverProfileDelegate) renderBaseLine(p *coverProfile) string {
-	inactiveColor := lipgloss.Color(styles.CurrentTheme.InactiveColor)
+	inactiveColor := lipgloss.Color(d.theme.InactiveColor)
 	percentage := percentageStyle.Foreground(inactiveColor).Render(fmt.Sprintf("%.2f%%", p.percentage))
 
 	return fmt.Sprintf("%s %s", p.profile.FileName, percentage)

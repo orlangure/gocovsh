@@ -14,8 +14,6 @@ import (
 
 func TestMain(m *testing.M) {
 	lipgloss.SetColorProfile(termenv.TrueColor)
-	os.Setenv("GOCOVSH_THEME", "default")
-	styles.SetTheme()
 
 	os.Exit(m.Run())
 }
@@ -33,6 +31,7 @@ type modelTest struct {
 
 func (t *modelTest) init() tea.Cmd {
 	t.m = model.New(
+		styles.NewTheme("default"),
 		model.WithProfileFilename(t.profileFilename),
 		model.WithCodeRoot(t.codeRoot),
 		model.WithRequestedFiles(t.requestedFiles),

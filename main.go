@@ -5,7 +5,6 @@ import (
 	"os"
 
 	"github.com/orlangure/gocovsh/internal/program"
-	"github.com/orlangure/gocovsh/internal/styles"
 )
 
 var (
@@ -16,12 +15,11 @@ var (
 )
 
 func main() {
-	styles.SetTheme()
-
 	if err := program.New(
 		program.WithGoModInfo(),
 		program.WithBuildInfo(version, commit, date),
 		program.WithLogFile(os.Getenv("GOCOVSH_LOG_FILE")),
+		program.WithTheme(os.Getenv("GOCOVSH_THEME")),
 	).Run(); err != nil {
 		fmt.Fprintf(os.Stderr, "%v\n", err)
 		os.Exit(1)

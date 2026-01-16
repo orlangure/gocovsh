@@ -13,6 +13,7 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/orlangure/gocovsh/internal/model"
+	"github.com/orlangure/gocovsh/internal/styles"
 	"github.com/waigani/diffparser"
 )
 
@@ -39,6 +40,7 @@ func New(opts ...Option) *Program {
 		output:  os.Stdout,
 		flagSet: flag.CommandLine,
 		args:    os.Args[1:],
+		theme:   styles.NewTheme(""),
 	}
 
 	for _, opt := range opts {
@@ -81,6 +83,8 @@ type Program struct {
 
 	requestedFiles []string
 	diffLines      map[string][]int
+
+	theme styles.Theme
 }
 
 // Run parses the command line arguments and runs the program.
@@ -111,6 +115,7 @@ func (p *Program) Run() error {
 	}
 
 	m := model.New(
+		p.theme,
 		model.WithProfileFilename(p.profileFilename),
 		model.WithRequestedFiles(p.requestedFiles),
 		model.WithCoverageSorting(p.sortByCoverage),

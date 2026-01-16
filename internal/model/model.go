@@ -41,12 +41,13 @@ const (
 )
 
 // New create a new model that can be used directly in the tea framework.
-func New(opts ...Option) *Model {
+func New(theme styles.Theme, opts ...Option) *Model {
 	m := &Model{
 		activeView: activeViewList,
 		helpState:  helpStateShort,
 		codeRoot:   ".",
-		list:       list.New([]list.Item{}, coverProfileDelegate{}, 0, 0),
+		list:       list.New([]list.Item{}, coverProfileDelegate{theme: theme}, 0, 0),
+		theme:      theme,
 	}
 
 	m.list.Title = "Available files:"
@@ -56,7 +57,7 @@ func New(opts ...Option) *Model {
 	m.list.FilterInput.PromptStyle = m.list.FilterInput.PromptStyle.Copy().Margin(1, 0, 0, 0)
 	m.list.Styles.PaginationStyle = paginationStyle
 	m.list.Styles.HelpStyle = helpStyle
-	m.list.Styles.StatusBar = statusBarStyle.Foreground(lipgloss.Color(styles.CurrentTheme.InactiveColor))
+	m.list.Styles.StatusBar = statusBarStyle.Foreground(lipgloss.Color(m.theme.InactiveColor))
 
 	for _, opt := range opts {
 		opt(m)
@@ -84,6 +85,8 @@ type Model struct {
 	ready      bool
 
 	err errorview.Model
+
+	theme styles.Theme
 }
 
 // Init implements tea.Model.
@@ -161,7 +164,7 @@ func (m *Model) isErrorView() bool {
 
 func (m *Model) updateWindowSize(width, height int) (tea.Model, tea.Cmd) {
 	if !m.ready {
-		m.code = codeview.New(width, height)
+		m.code = codeview.New(width, height, m.theme)
 		m.ready = true
 	}
 
@@ -251,7 +254,7 @@ func (m *Model) onKeyPressed(key string) (tea.Model, tea.Cmd) {
 
 			adjustedFileName := path.Join(m.codeRoot, item.profile.FileName)
 
-			return m, loadFile(adjustedFileName, item.profile)
+			return m, loadFile(adjustedFileName, item.profile, m.theme)
 		}
 
 		return m, nil
@@ -352,7 +355,7 @@ func determinePackageName(gomodFile string) (string, error) {
 type fileContents []string
 
 // nolint: gosec
-func loadFile(filename string, profile *cover.Profile) tea.Cmd {
+func loadFile(filename string, profile *cover.Profile, theme styles.Theme) tea.Cmd {
 	return func() tea.Msg {
 		f, err := os.Open(filename)
 		if err != nil {
@@ -373,7 +376,7 @@ func loadFile(filename string, profile *cover.Profile) tea.Cmd {
 			lines = append(lines, scanner.Text())
 		}
 
-		highlightedText, err := colorize(lines, profile)
+		highlightedText, err := colorize(lines, profile, theme)
 		if err != nil {
 			return errMismatchingProfile{fmt.Errorf("could not colorize file %s: %w", filename, err)}
 		}
@@ -382,7 +385,7 @@ func loadFile(filename string, profile *cover.Profile) tea.Cmd {
 	}
 }
 
-func colorize(lines []string, profile *cover.Profile) (contents fileContents, err error) {
+func colorize(lines []string, profile *cover.Profile, theme styles.Theme) (contents fileContents, err error) {
 	defer func() {
 		if rr := recover(); rr != nil {
 			err = fmt.Errorf("%s", rr)
@@ -394,22 +397,22 @@ func colorize(lines []string, profile *cover.Profile) (contents fileContents, er
 	for lineIdx, blockIdx := 0, 0; lineIdx < len(lines); lineIdx++ {
 		line, block := lines[lineIdx], profile.Blocks[blockIdx]
 
-		coverageStyle := styles.CurrentTheme.UncoveredLine
+		coverageStyle := theme.UncoveredLine
 		if block.Count > 0 {
-			coverageStyle = styles.CurrentTheme.CoveredLine
+			coverageStyle = theme.CoveredLine
 		}
 
 		adjustedStartLine, adjustedEndLine := block.StartLine-1, block.EndLine-1
 
 		// before the first block - not covered
 		if lineIdx < adjustedStartLine {
-			buf = append(buf, styles.CurrentTheme.NeutralLine.Render(line))
+			buf = append(buf, theme.NeutralLine.Render(line))
 			continue
 		}
 
 		// first line - highlight from the start col
 		if lineIdx == adjustedStartLine {
-			uncoveredPart := styles.CurrentTheme.NeutralLine.Render(line[:block.StartCol-1])
+			uncoveredPart := theme.NeutralLine.Render(line[:block.StartCol-1])
 			coveredPart := coverageStyle.Render(line[block.StartCol-1:])
 			buf = append(buf, fmt.Sprintf("%s%s", uncoveredPart, coveredPart))
 
@@ -422,7 +425,7 @@ func colorize(lines []string, profile *cover.Profile) (contents fileContents, er
 			if block.NumStmt > 0 {
 				buf = append(buf, coverageStyle.Render(line))
 			} else {
-				buf = append(buf, styles.CurrentTheme.NeutralLine.Render(line))
+				buf = append(buf, theme.NeutralLine.Render(line))
 			}
 
 			continue
@@ -435,7 +438,7 @@ func colorize(lines []string, profile *cover.Profile) (contents fileContents, er
 				blockIdx++
 				lineIdx--
 			} else {
-				buf = append(buf, styles.CurrentTheme.NeutralLine.Render(line))
+				buf = append(buf, theme.NeutralLine.Render(line))
 			}
 		}
 	}

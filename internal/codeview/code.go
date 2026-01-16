@@ -60,11 +60,12 @@ type filteredLines struct {
 
 // New creates a new codeview model which is rendered into the provided width
 // and height.
-func New(width, height int) Model {
+func New(width, height int, theme styles.Theme) Model {
 	return Model{
 		viewport: viewport.New(width, height),
 		help:     help.New(),
 		showHelp: true,
+		theme:    theme,
 	}
 }
 
@@ -78,6 +79,7 @@ type Model struct {
 	lines         []string
 	filteredLines filteredLines
 	showHelp      bool
+	theme         styles.Theme
 }
 
 // Update is used to update the internal model state based on the external
@@ -271,8 +273,8 @@ func (m *Model) linePrinter(buf *strings.Builder, lineNumberStyle lipgloss.Style
 	filterApplied := len(m.filteredLines.actualLines) > 0
 	lineNumberPlaceholder := lineNumberStyle.Render("1")
 	availableWidth := m.width - lipgloss.Width(lineNumberPlaceholder) - lipgloss.Width(ellipsis)
-	renderedPlus := styles.CurrentTheme.CoveredLine.Render("+ ")
-	renderedSpace := styles.CurrentTheme.NeutralLine.Render("  ")
+	renderedPlus := m.theme.CoveredLine.Render("+ ")
+	renderedSpace := m.theme.NeutralLine.Render("  ")
 
 	return func(line string, number int, drawPlus bool) {
 		line = m.replaceTabsWithSpaces(line)

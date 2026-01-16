@@ -5,6 +5,8 @@ import (
 	"io"
 	"io/fs"
 	"runtime/debug"
+
+	"github.com/orlangure/gocovsh/internal/styles"
 )
 
 // Option is a function that can be passed to WithOptions.
@@ -33,6 +35,13 @@ func WithGoModInfo() Option {
 func WithLogFile(path string) Option {
 	return func(p *Program) {
 		p.logFile = path
+	}
+}
+
+// WithTheme sets the theme for the program.
+func WithTheme(theme string) Option {
+	return func(p *Program) {
+		p.theme = styles.NewTheme(theme)
 	}
 }
 

@@ -1,13 +1,9 @@
 package styles
 
 import (
-	"os"
-
 	catppuccin "github.com/catppuccin/go"
 	"github.com/charmbracelet/lipgloss"
 )
-
-var CurrentTheme Theme
 
 type Theme struct {
 	PrimaryColor   string
@@ -19,13 +15,20 @@ type Theme struct {
 	UncoveredLine lipgloss.Style
 }
 
+func NewTheme(theme string) Theme {
+	if variant := catppuccin.Variant(theme); variant != nil {
+		return newCatppuccin(variant)
+	}
+	return newDefault()
+}
+
 func (t *Theme) setStyles() {
 	t.NeutralLine = lipgloss.NewStyle().Foreground(lipgloss.Color(t.InactiveColor))
 	t.CoveredLine = lipgloss.NewStyle().Foreground(lipgloss.Color(t.PrimaryColor))
 	t.UncoveredLine = lipgloss.NewStyle().Foreground(lipgloss.Color(t.SecondaryColor))
 }
 
-func Default() Theme {
+func newDefault() Theme {
 	t := Theme{
 		PrimaryColor:   "#00ff00",
 		SecondaryColor: "#ff0000",
@@ -36,7 +39,7 @@ func Default() Theme {
 	return t
 }
 
-func Catppuccin(cpn catppuccin.Theme) Theme {
+func newCatppuccin(cpn catppuccin.Theme) Theme {
 	t := Theme{
 		PrimaryColor:   cpn.Green().Hex,
 		SecondaryColor: cpn.Red().Hex,
@@ -45,14 +48,4 @@ func Catppuccin(cpn catppuccin.Theme) Theme {
 	t.setStyles()
 
 	return t
-}
-
-func SetTheme() {
-	theme := os.Getenv("GOCOVSH_THEME")
-
-	if variant := catppuccin.Variant(theme); variant != nil {
-		CurrentTheme = Catppuccin(variant)
-	} else {
-		CurrentTheme = Default()
-	}
 }
